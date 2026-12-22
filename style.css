@@ -1,0 +1,92 @@
+/*
+VOICE: 정돈되고 따뜻한 교사의 작업 공간, 군더더기 없이 바로 찾는 곳
+IDEA: 색인 탭이 달린 교무수첩. 영역마다 탭 색이 정해져 있고 끝까지 따라간다
+PICTURE: 첫 화면 오른쪽에 탭이 튀어나온 수첩 일러스트, 탭에 영역별 자료 수
+COLOUR and TYPE: 종이 흰색 바탕, 코발트(수업) · 코랄(연구부) · 해바라기(개인) / Gothic A1 800 + Noto Sans KR
+LAYOUT: 상단 탭 내비, 홈은 제목+수첩 그림 → 영역 카드 3개 → 새 소식·최근 자료 2단, 각 영역은 묶음별 목록
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfaf7,#12141c);--paper:light-dark(#ffffff,#1b1e29);--ink:light-dark(#191b22,#eceef4);
+  --mut:light-dark(#5d616d,#a3a8b6);--line:light-dark(#e4e2dc,#2c3040);
+  --a:#2346d8;--a2:light-dark(#e6ebff,#1d2858);
+  --b:#f0603f;--b2:light-dark(#ffe7e0,#4a2219);
+  --c:#f5c021;--c2:light-dark(#fff4cc,#463a10);
+  --cink:light-dark(#7a5a00,#ffd95a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:"Gothic A1","Noto Sans KR",sans-serif;font-weight:800;line-height:1.15;margin:0;text-wrap:balance;word-break:keep-all}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+p{word-break:keep-all}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.muted{color:var(--mut)}
+
+/* 상단 */
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 18px "Gothic A1",sans-serif}
+.dot{width:14px;height:14px;border-radius:4px;background:conic-gradient(var(--a) 0 33%,var(--b) 0 66%,var(--c) 0)}
+.logo{width:34px;height:30px;display:block}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.tabs a{text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:500;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
+.tabs a:hover{background:var(--paper)}
+.tabs a.on{background:var(--paper);font-weight:700;border-bottom-color:var(--ink)}
+.tabs a.t-a.on{border-bottom-color:var(--a)}.tabs a.t-b.on{border-bottom-color:var(--b)}.tabs a.t-c.on{border-bottom-color:var(--c)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+
+/* 홈 첫 화면 */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero p.lead{font-size:18px;color:var(--mut);max-width:34em;margin:18px 0 26px}
+.hero .fig{aspect-ratio:5/4;min-height:0}
+.hero svg{width:100%;height:100%;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);text-decoration:none;font-weight:500}
+.chip:hover{border-color:var(--ink)}
+
+/* 영역 카드 */
+.areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.area{position:relative;display:block;text-decoration:none;padding:26px 24px 22px;border-radius:4px 18px 18px 18px;background:var(--paper);border:1px solid var(--line);transition:transform .2s}
+.area:hover{transform:translateY(-3px)}
+.area::before{content:"";position:absolute;top:-12px;left:0;width:96px;height:14px;border-radius:8px 8px 0 0;background:var(--k)}
+.area .num{font:800 40px/1 "Gothic A1",sans-serif;color:var(--k);margin-top:14px}
+.area p{margin:8px 0 0;color:var(--mut)}
+.k-a{--k:var(--a);--k2:var(--a2)}.k-b{--k:var(--b);--k2:var(--b2)}.k-c{--k:var(--c);--k2:var(--c2)}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(20px,3vw,40px)}
+.box h2{margin-bottom:14px}
+.news{list-style:none;margin:0;padding:0}
+.news li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.news time{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* 목록 */
+.page-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding-bottom:22px;margin-bottom:8px;border-bottom:4px solid var(--k,var(--ink))}
+.page-head p{margin:8px 0 0;color:var(--mut)}
+.group{margin-top:32px}
+.group-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:12px}
+.group-h .muted{font-size:15px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.item{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:14px;background:var(--paper);border:1px solid var(--line);text-decoration:none}
+.item:hover{border-color:var(--k,var(--ink))}
+.item .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+.badge{display:inline-block;padding:2px 9px;border-radius:6px;background:var(--k2,var(--line));color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap}
+.item .d{color:var(--mut);font-size:15px;margin:0}
+.item time{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nolink{opacity:.85}
+
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--c);border-radius:8px}
+.status{font-weight:700;color:var(--cink)}
+
+/* 자료실 */
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+.filters input,.filters select{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.filters input{flex:1 1 260px}
+.empty{padding:40px 0;color:var(--mut)}
+
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid var(--line);font-size:14px;margin-top:40px}
+
+@media(max-width:900px){.areas{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.hero .fig{max-width:460px}.tabs{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}.tabs a{flex:none}}
+@media(prefers-reduced-motion:reduce){.area{transition:none}.area:hover{transform:none}}
