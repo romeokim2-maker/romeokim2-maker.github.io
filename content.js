@@ -33,9 +33,10 @@ const SITE = {
   lessons: [
     {
       group: "방과후: 삼성 특채 자기소개서",
-      note: "20차시 (전반부 10 + 후반부 10)",
+      note: "18차시 (2027년 1월 4일~15일)",
       items: [
-        { title: "자기소개서 작성·제출하기", desc: "7개 항목을 글자 수를 보며 작성하고 제출합니다. 학번·이름으로 내 제출본과 선생님 의견을 불러올 수 있어요.", type: "제출", link: "https://script.google.com/macros/s/AKfycbyc6NRmgfTXLK2dqkCrELUNm6FBx-gRR_-quJaLyApclrgqdjevt9n3XI22c1u4BNrq/exec", date: "2026-12-20", tags: ["방과후", "자기소개서", "삼성"] }
+        { title: "자기소개서 작성·제출하기", desc: "7개 항목을 글자 수를 보며 작성하고 제출합니다. 학번·이름으로 내 제출본과 선생님 의견을 불러올 수 있어요.", type: "제출", link: "https://script.google.com/macros/s/AKfycbyc6NRmgfTXLK2dqkCrELUNm6FBx-gRR_-quJaLyApclrgqdjevt9n3XI22c1u4BNrq/exec", date: "2026-12-20", tags: ["방과후", "자기소개서", "삼성"] },
+        { title: "첨삭지·경험 목록 출력 (교사용)", desc: "교사 암호로 들어가 학생 제출본을 A4 첨삭지(1인 2쪽)로, 경험 목록 10개를 A4 1쪽으로 확인·출력합니다.", type: "교사용", link: "https://romeokim2-maker.github.io/samsung/teacher/", date: "2026-12-23", tags: ["방과후", "첨삭", "출력"] }
       ]
     },
     {
