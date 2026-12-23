@@ -1,0 +1,64 @@
+/* 색: 맞음은 초록, 틀림은 코랄 */
+:root{--ok:light-dark(#157347,#5fd39a);--ok2:light-dark(#e2f5ea,#15382a);--no:light-dark(#b93a1c,#ff9a80)}
+main{min-height:80vh}
+.wrap.narrow{max-width:760px}
+.lead{color:var(--mut);margin:10px 0 0;font-size:17px}
+.book{margin-top:44px}
+.book>h2{padding-bottom:12px;border-bottom:4px solid var(--a)}
+.book:nth-of-type(2)>h2{border-color:var(--b)}
+.part{margin:26px 0 10px;font-size:18px}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.unit{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);text-decoration:none}
+.unit:hover{border-color:var(--ink)}
+.unit .pg{font-size:14px;color:var(--mut)}
+.score{display:flex;gap:16px;margin-top:10px;font-size:15px;color:var(--mut);font-variant-numeric:tabular-nums}
+.score b{color:var(--ink)}.score b.full{color:var(--ok)}
+.btn{font:inherit;font-weight:700;min-height:48px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--a);border-color:var(--a);color:#fff}
+.btn.text{border-color:transparent;background:none;font-weight:500;text-decoration:underline;padding:10px 6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:26px}
+.mode{font:inherit;text-align:left;padding:20px;border:2px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);cursor:pointer}
+.mode:hover{border-color:var(--a)}
+.mode strong{display:block;font:800 22px "Gothic A1",sans-serif}
+.mode span{color:var(--mut)}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--mut)}
+.prog{display:flex;align-items:center;gap:12px;margin:6px 0 26px;font-variant-numeric:tabular-nums;color:var(--mut)}
+.prog .bar{flex:1;margin:0}.prog .bar i{background:var(--a)}
+.q{font:600 clamp(21px,3.2vw,28px)/1.5 "Noto Sans KR",sans-serif;word-break:keep-all;margin:0 0 26px;min-height:3em}
+.oxs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ox{font:800 72px/1 "Gothic A1",sans-serif;padding:26px 0;border:2px solid var(--line);border-radius:20px;background:var(--paper);cursor:pointer}
+.ox.o{color:light-dark(#2346d8,#93a8ff)}.ox.x{color:var(--no)}
+.ox:hover:enabled{border-color:currentColor}
+.ox:disabled{cursor:default;opacity:.35}.ox.right:disabled{opacity:1;border-color:var(--ok);background:var(--ok2)}.ox.wrong:disabled{opacity:1;border-color:var(--b);background:var(--b2)}
+.ans{display:flex;gap:10px}
+.ans input{flex:1;font:inherit;font-size:20px;min-height:56px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
+.hint{margin:12px 0 0;font-size:18px;letter-spacing:.08em}
+.fb{margin-top:20px;padding:18px 20px;border-radius:16px}
+.fb.ok{background:var(--ok2)}.fb.no{background:var(--b2)}
+.fb h3{font-size:22px}.fb.ok h3{color:var(--ok)}.fb.no h3{color:var(--no)}
+.fb p{margin:8px 0 0}
+.fb .pg{font-size:14px;color:var(--mut)}
+.big{font:800 64px/1 "Gothic A1",sans-serif;margin:18px 0 0;font-variant-numeric:tabular-nums}
+.big small{font-size:28px;color:var(--mut)}
+.wrongs{list-style:none;padding:0;margin:14px 0 0}
+.wrongs li{padding:14px 0;border-top:1px solid var(--line)}
+.wrongs p{margin:4px 0 0}
+#paper{display:none}
+@media print{
+  :root{color-scheme:light}
+  @page{size:A4;margin:14mm}
+  .top,#view{display:none!important}
+  body{background:#fff;color:#000;font-size:11.5pt;line-height:1.5}
+  #paper{display:block}
+  #paper h1{font-size:16pt}
+  #paper .who{display:flex;justify-content:space-between;margin:6pt 0 8pt;padding-bottom:6pt;border-bottom:1.5pt solid #000}
+  #paper h2{font-size:12pt;margin:9pt 0 3pt}
+  #paper ol{margin:0;padding-left:20pt}
+  #paper li{padding:4.6pt 0;break-inside:avoid}
+  #paper .l{display:flex;gap:10pt;justify-content:space-between;align-items:flex-end}
+  #paper .l span:last-child{flex:none;white-space:nowrap}
+  #paper.key li{padding:1.6pt 0;font-size:10.5pt}
+  #paper small{color:#444;font-size:9pt}
+}
