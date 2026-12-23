@@ -45,6 +45,15 @@ main{min-height:80vh}
 .wrongs{list-style:none;padding:0;margin:14px 0 0}
 .wrongs li{padding:14px 0;border-top:1px solid var(--line)}
 .wrongs p{margin:4px 0 0}
+.mebar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-bottom:18px;color:var(--mut)}.mebar b{color:var(--ink)}.mebar span{margin-right:auto}
+.login{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-items:end;margin-top:28px}
+.login label{font-weight:700}
+.login input,.field{display:block;width:100%;font:inherit;font-weight:400;min-height:52px;padding:8px 14px;margin-top:6px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
+.login .btn{min-height:52px}
+.warn{color:var(--no);font-weight:500;min-height:1.6em}
+.unit.now{border:2px solid var(--a)}
+.unit.lock{background:none;color:var(--mut);cursor:not-allowed}
+.sent{color:var(--mut);margin:12px 0 0}
 #paper{display:none}
 @media print{
   :root{color-scheme:light}

@@ -4,12 +4,40 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const NAME = { ox: "OX 퀴즈", sa: "단답형" };
 
-  /* 기록은 이 기기의 브라우저에만 저장됩니다. best: 최고 점수, wrong: 틀린 문제 번호 */
-  const KEY = "semicon-quiz-1";
-  let rec = {};
-  try { rec = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch { } };
+  /* 기록은 시트에 쌓이고, 이 기기에도 학생별로 한 벌 둡니다. best: 최고 점수, wrong: 틀린 문제 번호 */
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
+  const ME = "semicon-quiz-me", QUEUE = "semicon-quiz-queue";
+  let teacher = false;
+  try { teacher = sessionStorage.getItem("semicon-quiz-teacher") === "1"; } catch { }
+  let me = teacher ? null : store.get(ME), rec = {};
+  const recKey = () => `semicon-quiz-2:${me.sid}|${me.name}`;
+  if (me) rec = store.get(recKey()) || {};
+  const save = () => { if (me) store.set(recKey(), rec); };
   const get = (u, m) => rec[u.id + m] || { best: null, wrong: [] };
+
+  /* 단원을 끝내는 기준: OX와 단답형을 각각 PASS점 이상으로 한 번씩 끝까지 풀기 (0이면 점수와 상관없이 다 풀면 통과) */
+  const PASS = 0;
+  const no = u => UNITS.indexOf(u) + 1;
+  const passed = u => ["ox", "sa"].every(m => { const b = get(u, m).best; return b != null && b >= PASS; });
+  const isOpen = u => teacher || UNITS.slice(0, no(u) - 1).every(passed);
+
+  /* 못 보낸 점수는 모아 두었다가 다시 보냅니다. */
+  let sending = null;
+  const queue = () => store.get(QUEUE) || [];
+  const flush = () => sending ||= (async () => {
+    for (let q; (q = queue())[0];) {
+      try { await quizCall(q[0]); } catch (e) { if (e.net) return false; }
+      store.set(QUEUE, queue().filter(x => x.id !== q[0].id));
+    }
+    return true;
+  })().finally(() => { sending = null; });
+  const merge = prog => {
+    for (const [k, v] of Object.entries(prog)) {
+      const old = rec[k];
+      rec[k] = { best: Math.max(v.best, old?.best ?? 0), wrong: old ? old.wrong : v.wrong };
+    }
+    save();
+  };
 
   /* 단답형 채점: 띄어쓰기, 대소문자, 붙임표, 괄호 속 풀이는 달라도 맞게 처리 */
   const norm = s => s.normalize("NFC").toLowerCase().replace(/[\s\-–—_·.,'’‘"“”\/()[\]]/g, "").replace(/₂/g, "2").replace(/₃/g, "3");
@@ -29,25 +57,64 @@
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const show = html => { view.innerHTML = html; scrollTo(0, 0); };
 
+  function login(warn, sid = "", name = "") {
+    show(`<div class="wrap narrow"><h1>반도체 단원별 퀴즈</h1>
+      <p class="lead">학번과 이름을 쓰고 시작하세요. 점수와 어디까지 공부했는지가 선생님께 전달돼요. 다른 기기에서도 이어서 풀 수 있어요.</p>
+      <form class="login"><label>학번<input id="sid" inputmode="numeric" autocomplete="off" placeholder="예: 3101" value="${esc(sid)}"></label>
+      <label>이름<input id="name" autocomplete="off" placeholder="홍길동" value="${esc(name)}"></label><button class="btn main">${warn?.other ? "이 이름이 맞아요" : "시작하기"}</button></form>
+      <p class="warn" role="alert">${esc(warn?.text)}</p></div>`);
+    $(".login").onsubmit = async e => {
+      e.preventDefault();
+      const s = $("#sid").value.trim(), n = $("#name").value.replace(/\s+/g, ""), b = $(".login button"), w = $(".warn");
+      if (!/^\d{4,5}$/.test(s)) return w.textContent = "학번은 숫자 4~5자리로 써 주세요.";
+      if (!/^[가-힣a-zA-Z]{2,20}$/.test(n)) return w.textContent = "이름을 정확히 써 주세요.";
+      b.disabled = true; w.textContent = "내 기록을 불러오는 중이에요.";
+      try {
+        await flush();
+        const r = await quizCall({ act: "login", sid: s, name: n });
+        if (r.other && !(warn?.other && sid === s && name === n)) return login({ other: true, text: "이 학번으로 다른 이름의 기록이 있어요. 학번과 이름을 다시 확인해 주세요." }, s, n);
+        me = { sid: s, name: n }; store.set(ME, me); rec = store.get(recKey()) || {}; merge(r.prog); route();
+      } catch (e) { b.disabled = false; w.textContent = e.message; }
+    };
+  }
+  const bar = () => teacher
+    ? `<div class="mebar"><span>선생님 보기: 모든 단원이 열려 있고 점수는 저장되지 않아요.</span><a class="btn text" href="teacher/">진도 현황</a><button class="btn text" id="out">학생 화면으로</button></div>`
+    : `<div class="mebar"><span><b>${esc(me.name)}</b> (${esc(me.sid)})</span><button class="btn text" id="out">다른 학생으로 바꾸기</button></div>`;
+  const bindBar = () => $("#out").onclick = () => {
+    if (teacher) { teacher = false; try { sessionStorage.removeItem("semicon-quiz-teacher"); } catch { } me = store.get(ME); rec = me ? store.get(recKey()) || {} : {}; }
+    else { me = null; rec = {}; store.set(ME, null); }
+    location.hash ? location.hash = "" : route();
+  };
+
   function home() {
     const books = [...new Set(UNITS.map(u => u.book))];
     const sc = (u, m) => { const b = get(u, m).best, n = u[m].length; return `<span>${m === "ox" ? "OX" : "단답"} <b class="${b === n ? "full" : ""}">${b ?? "–"}</b>/${n}</span>`; };
-    show(`<div class="wrap"><h1>반도체 단원별 퀴즈</h1>
-      <p class="lead">교과서에서 공부한 단원을 골라 OX와 단답형 문제를 풀어 보세요. 점수는 이 기기에만 저장돼요.</p>
+    const n = UNITS.filter(passed).length, now = UNITS.find(u => !passed(u));
+    const card = u => {
+      const head = `<h3>${no(u)}. ${esc(u.title)}</h3><span class="pg">교과서 ${u.from}~${u.to}쪽</span>`;
+      return isOpen(u)
+        ? `<a class="unit${!teacher && u === now ? " now" : ""}" href="#${u.id}">${head}<div class="score">${sc(u, "ox")}${sc(u, "sa")}${!teacher && passed(u) ? `<b class="full">끝냄</b>` : ""}</div></a>`
+        : `<div class="unit lock">${head}<div class="score">🔒 ${no(u) - 1}단원을 끝내면 열려요</div></div>`;
+    };
+    show(`<div class="wrap">${bar()}<h1>반도체 단원별 퀴즈</h1>
+      <p class="lead">${teacher ? "단원을 열어 문제를 풀어 보거나 문제지와 정답지를 인쇄하세요." : "1단원부터 차례대로 풀어요. 한 단원의 OX와 단답형을 모두 끝내면 다음 단원이 열려요."}</p>
+      ${teacher ? "" : `<div class="prog"><span>${n} / ${UNITS.length}단원 끝냄</span><div class="bar"><i style="width:${n / UNITS.length * 100}%"></i></div></div>
+        ${now ? `<a class="btn main" href="#${now.id}">${no(now)}단원 ${esc(now.title)} ${["ox", "sa"].some(m => get(now, m).best != null) ? "이어서 풀기" : "시작하기"}</a>` : `<p class="lead"><b>모든 단원을 끝냈어요. 수고했어요!</b></p>`}`}
       ${books.map(b => { const us = UNITS.filter(u => u.book === b);
         return `<section class="book"><h2>${esc(b)}</h2>${[...new Set(us.map(u => u.part))].map(p => `<h3 class="part">${esc(p)}</h3><div class="units">
-          ${us.filter(u => u.part === p).map(u => `<a class="unit" href="#${u.id}"><h3>${esc(u.title)}</h3><span class="pg">교과서 ${u.from}~${u.to}쪽</span><div class="score">${sc(u, "ox")}${sc(u, "sa")}</div></a>`).join("")}</div>`).join("")}</section>`; }).join("")}
+          ${us.filter(u => u.part === p).map(card).join("")}</div>`).join("")}</section>`; }).join("")}
     </div>`);
+    bindBar();
   }
 
   function unit(u) {
-    const btn = m => { const r = get(u, m); return `<button class="mode" data-m="${m}"><strong>${NAME[m]}</strong><span>${u[m].length}문제${r.best != null ? `, 최고 ${r.best}점` : ""}</span></button>`; };
+    const btn = m => { const r = get(u, m); return `<button class="mode" data-m="${m}"><strong>${NAME[m]}</strong><span>${u[m].length}문제${r.best != null ? `, 최고 ${r.best}점` : teacher ? "" : ", 아직 안 풀었어요"}</span></button>`; };
     const wr = ["ox", "sa"].filter(m => get(u, m).wrong.length);
     show(`<div class="wrap narrow"><a class="back" href="#">← 단원 고르기</a>
-      <h1>${esc(u.title)}</h1><p class="lead">${esc(u.book)} ${esc(u.part)}, 교과서 ${u.from}~${u.to}쪽</p>
+      <h1>${no(u)}. ${esc(u.title)}</h1><p class="lead">${esc(u.book)} ${esc(u.part)}, 교과서 ${u.from}~${u.to}쪽</p>
       <div class="modes">${btn("ox")}${btn("sa")}</div>
       ${wr.length ? `<div class="row">${wr.map(m => `<button class="btn" data-w="${m}">틀린 ${m === "ox" ? "OX" : "단답형"} ${get(u, m).wrong.length}문제 다시 풀기</button>`).join("")}</div>` : ""}
-      <div class="row"><button class="btn text" data-p="q">문제지 인쇄</button><button class="btn text" data-p="k">정답지 인쇄</button></div></div>`);
+      <div class="row"><button class="btn text" data-p="q">문제지 인쇄</button>${teacher ? `<button class="btn text" data-p="k">정답지 인쇄</button>` : ""}</div></div>`);
     view.querySelectorAll("[data-m]").forEach(b => b.onclick = () => play(u, b.dataset.m, u[b.dataset.m].map((_, i) => i), true));
     view.querySelectorAll("[data-w]").forEach(b => b.onclick = () => play(u, b.dataset.w, get(u, b.dataset.w).wrong, false));
     view.querySelectorAll("[data-p]").forEach(b => b.onclick = () => print_(u, b.dataset.p === "k"));
@@ -89,7 +156,7 @@
           ${r.ok && m === "sa" ? `<p>대표 정답: ${esc(q.a[0])}</p>` : ""}${q.e ? `<p>${esc(q.e)}</p>` : ""}<p class="pg">교과서 ${q.p}쪽</p></div>
           <div class="row"><button class="btn main" id="next">${last ? "결과 보기" : "다음 문제"}</button>${!r.ok && m === "sa" && mine ? `<button class="btn text" id="mine">같은 뜻으로 썼어요 (맞음 처리)</button>` : ""}</div>`;
         $("#next").onclick = () => { k++; last ? result() : step(); };
-        if ($("#mine")) $("#mine").onclick = () => { r.ok = true; draw(); };
+        if ($("#mine")) $("#mine").onclick = () => { r.ok = r.self = true; draw(); };
         $("#next").focus({ preventScroll: true }); $("#next").scrollIntoView({ block: "nearest" });
       };
       draw();
@@ -97,13 +164,19 @@
     const result = () => {
       const n = res.filter(r => r.ok).length, bad = res.filter(r => !r.ok), old = get(u, m);
       const wrong = full ? bad.map(r => r.i) : old.wrong.filter(i => !res.some(r => r.i === i && r.ok));
+      const before = passed(u);
       rec[u.id + m] = { best: full ? Math.max(old.best ?? 0, n) : old.best, wrong }; save();
-      const other = m === "ox" ? "sa" : "ox", nx = UNITS[UNITS.indexOf(u) + 1];
+      if (me && full) store.set(QUEUE, [...queue(), { act: "save", id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), ...me, unit: u.id, no: no(u), title: u.title, mode: m, score: n, total: res.length,
+        wrong: bad.map(r => r.i + 1).sort((a, b) => a - b), self: res.filter(r => r.self).map(r => [r.i + 1, r.mine]) }]);
+      const other = m === "ox" ? "sa" : "ox", nx = UNITS[no(u)], go = nx && isOpen(nx);
       show(`<div class="wrap narrow"><h1>${esc(u.title)} ${NAME[m]}</h1><p class="big">${n}<small> / ${res.length}</small></p>
+        ${me && full ? `<p class="sent" id="sent" aria-live="polite">선생님께 점수를 보내는 중이에요.</p>` : ""}
+        ${!teacher && passed(u) && !before ? `<p class="fb ok"><b>${no(u)}단원을 끝냈어요!${nx ? ` ${no(nx)}단원이 열렸어요.` : ""}</b></p>` : !teacher && nx && !go ? `<p class="lead"><b>${NAME[other]}까지 풀면 ${no(nx)}단원이 열려요.</b></p>` : ""}
         <p class="lead">${bad.length ? "틀린 문제의 쪽수를 교과서에서 다시 찾아보세요." : "모두 맞았어요!"}</p>
         <div class="row">${bad.length ? `<button class="btn main" id="again">틀린 ${bad.length}문제 다시 풀기</button>` : ""}<button class="btn" id="other">${NAME[other]} 풀기</button>
-          ${nx ? `<a class="btn" href="#${nx.id}">다음 단원: ${esc(nx.title)}</a>` : ""}<a class="btn text" href="#">단원 고르기</a></div>
+          ${go ? `<a class="btn" href="#${nx.id}">다음 단원: ${esc(nx.title)}</a>` : ""}<a class="btn text" href="#">단원 고르기</a></div>
         ${bad.length ? `<ul class="wrongs">${bad.map(r => { const q = u[m][r.i]; return `<li><strong>${esc(q.q)}</strong><p>정답: ${m === "ox" ? (q.a ? "O" : "X") : esc(q.a[0])}${r.mine ? ` <span class="muted">(내 답: ${esc(r.mine)})</span>` : ""}</p>${q.e ? `<p class="muted">${esc(q.e)}</p>` : ""}<p class="muted">교과서 ${q.p}쪽</p></li>`; }).join("")}</ul>` : ""}</div>`);
+      if ($("#sent")) flush().then(ok => { const s = $("#sent"); if (s) s.textContent = ok ? "선생님께 점수를 보냈어요." : "인터넷이 불안정해 아직 점수를 보내지 못했어요. 연결되면 자동으로 다시 보내요."; });
       if ($("#again")) $("#again").onclick = () => play(u, m, bad.map(r => r.i), false);
       $("#other").onclick = () => play(u, other, u[other].map((_, i) => i), true);
     };
@@ -127,6 +200,9 @@
     const v = { KeyO: "1", KeyX: "0" }[e.code], b = v && view.querySelector(`.ox[data-v="${v}"]:enabled`);
     if (b) b.click();
   });
-  const route = () => { const u = UNITS.find(x => "#" + x.id === location.hash); u ? unit(u) : home(); };
+  const route = () => { const u = UNITS.find(x => "#" + x.id === location.hash); if (!me && !teacher) return login(); u && isOpen(u) ? unit(u) : home(); };
   addEventListener("hashchange", route); route();
+  /* 다른 기기에서 푼 기록 합치기, 못 보낸 점수 다시 보내기 */
+  if (me) { const who = me; flush().then(() => quizCall({ act: "login", ...who })).then(r => { if (me !== who) return; merge(r.prog); if ($(".units")) home(); }).catch(() => { }); }
+  addEventListener("online", flush); setInterval(() => queue().length && flush(), 30000);
 })();

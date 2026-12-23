@@ -1,0 +1,17 @@
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0 14px}
+.tools .field{width:200px;margin:0;min-height:48px}
+.tools .btn{min-height:48px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+tr:last-child>td{border-bottom:0}
+th{font-size:14px;color:var(--mut);font-weight:500}
+.stu tbody tr{cursor:pointer}.stu tbody tr:hover{background:var(--a2)}
+.stu button{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.done{font-weight:700;font-size:17px}
+.dots{display:flex;gap:3px}
+.dots i{width:22px;height:24px;border-radius:5px;background:var(--line);color:var(--mut);font:500 12px/24px "Noto Sans KR",sans-serif;text-align:center}
+.dots i.half{background:var(--c);color:#3a2c00}.dots i.full{background:var(--a);color:#fff}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font-size:14px;color:var(--mut)}.key .dots{display:inline-flex;vertical-align:middle;margin-right:6px}
+.detail td{white-space:normal;vertical-align:top}.detail td:first-child{min-width:170px}
+.detail details{margin:0}.detail summary{cursor:pointer}.detail li{margin:4px 0}.detail ul{margin:6px 0;padding-left:18px}
