@@ -118,7 +118,7 @@
   const areaPage = key => {
     const a = AREAS[key];
     const groups = a.data.map(g => `<div class="group">
-        ${g.group ? `<div class="group-h"><h2>${esc(g.group)}</h2>${g.note ? `<span class="muted">${esc(g.note)}</span>` : ""}</div>` : ""}
+        ${g.group ? `<div class="group-h"><h2>${esc(g.group)}</h2>${g.slides ? `<a class="slide-link" href="${esc(g.slides)}" target="_blank" rel="noopener" title="수업 슬라이드 열기" aria-label="수업 슬라이드 열기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 16v4M8 20h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 7.5v5l4-2.5z" fill="currentColor"/></svg><span>슬라이드</span></a>` : ""}${g.note ? `<span class="muted">${esc(g.note)}</span>` : ""}</div>` : ""}
         <div class="list">${(g.items || []).map(it => card({ ...it, group: g.group }, key)).join("") || `<p class="empty">아직 자료가 없습니다.</p>`}</div>
       </div>`).join("");
     return `<section class="band ${a.k}"><div class="wrap">

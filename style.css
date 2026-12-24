@@ -90,3 +90,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 @media(max-width:900px){.areas{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.hero .fig{max-width:460px}.tabs{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}.tabs a{flex:none}}
 @media(prefers-reduced-motion:reduce){.area{transition:none}.area:hover{transform:none}}
+
+.slide-link { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; background:#e8ecfb; color:#1E4BD8; font-size:14px; font-weight:700; text-decoration:none; align-self:center; }
+.slide-link:hover { background:#1E4BD8; color:#fff; }

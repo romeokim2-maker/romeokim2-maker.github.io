@@ -33,6 +33,7 @@ const SITE = {
   lessons: [
     {
       group: "방과후: 삼성 특채 자기소개서",
+      slides: "https://claude.ai/artifact/DUJcwe4PfuTHyHSJKUKPYk",
       note: "18차시 (2027년 1월 4일~15일)",
       items: [
         { title: "자기소개서 작성·제출하기", desc: "7개 항목을 글자 수를 보며 작성하고 제출합니다. 학번·이름으로 내 제출본과 선생님 의견을 불러올 수 있어요.", type: "제출", link: "https://script.google.com/macros/s/AKfycbyc6NRmgfTXLK2dqkCrELUNm6FBx-gRR_-quJaLyApclrgqdjevt9n3XI22c1u4BNrq/exec", date: "2026-12-20", tags: ["방과후", "자기소개서", "삼성"] },
