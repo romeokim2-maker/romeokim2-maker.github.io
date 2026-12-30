@@ -62,7 +62,7 @@
       <p class="lead">학번과 이름을 쓰고 시작하세요. 점수와 어디까지 공부했는지가 선생님께 전달돼요. 다른 기기에서도 이어서 풀 수 있어요.</p>
       <form class="login"><label>학번<input id="sid" inputmode="numeric" autocomplete="off" placeholder="예: 3101" value="${esc(sid)}"></label>
       <label>이름<input id="name" autocomplete="off" placeholder="홍길동" value="${esc(name)}"></label><button class="btn main">${warn?.other ? "이 이름이 맞아요" : "시작하기"}</button></form>
-      <p class="warn" role="alert">${esc(warn?.text)}</p></div>`);
+      <p class="warn" role="alert">${esc(warn?.text)}</p>${bookLink}</div>`);
     $(".login").onsubmit = async e => {
       e.preventDefault();
       const s = $("#sid").value.trim(), n = $("#name").value.replace(/\s+/g, ""), b = $(".login button"), w = $(".warn");
@@ -76,6 +76,41 @@
         me = { sid: s, name: n }; store.set(ME, me); rec = store.get(recKey()) || {}; merge(r.prog); route();
       } catch (e) { b.disabled = false; w.textContent = e.message; }
     };
+  }
+  /* 교과서 받기: 파일은 암호화해 두었고, 여는 열쇠는 비밀번호가 맞을 때만 서버가 보내 줍니다. */
+  const BOOKS = [{ file: "books/1.bin", name: "반도체 기초", mb: 47 }, { file: "books/2.bin", name: "반도체 공정 기초", mb: 39 }];
+  const bookLink = `<a class="booklink" href="#books"><strong>교과서 받기</strong><span>교과서가 없으면 여기서 PDF로 받아 공부하세요. 선생님이 알려 준 비밀번호가 필요해요.</span></a>`;
+  let bookKey = null;
+  function books(msg = "") {
+    show(`<div class="wrap narrow"><a class="back" href="#">← 퀴즈로</a><h1>교과서 받기</h1>
+      <p class="lead">방과후 수업을 듣는 학생만 쓰는 파일이에요. 다른 사람에게 보내거나 인터넷에 올리지 마세요.</p>
+      ${bookKey ? BOOKS.map((b, i) => `<div class="bookrow"><div><strong>${b.name}</strong><span class="muted">PDF, 약 ${b.mb}MB</span></div><button class="btn main" data-b="${i}">받기</button></div>`).join("") + `<p class="muted">용량이 커서 와이파이에서 받는 것이 좋아요. 카카오톡 안에서 받아지지 않으면 크롬이나 사파리에서 이 주소를 열어 주세요.</p>`
+        : `<form class="login"><label>비밀번호<input id="bookpw" type="password" autocomplete="off"></label><button class="btn main">확인</button></form>`}
+      <p class="warn" role="alert">${esc(msg)}</p></div>`);
+    const w = $(".warn");
+    if (!bookKey) $(".login").onsubmit = async e => {
+      e.preventDefault();
+      const code = $("#bookpw").value.trim(), b = $(".login button"); if (!code) return;
+      b.disabled = true; w.textContent = "확인하는 중이에요.";
+      try {
+        const { key } = await quizCall({ act: "book", code });
+        bookKey = await crypto.subtle.importKey("raw", Uint8Array.from(atob(key), c => c.charCodeAt(0)), "AES-GCM", false, ["decrypt"]);
+        if (location.hash === "#books") books();
+      } catch (e) { b.disabled = false; w.textContent = e.message; }
+    };
+    view.querySelectorAll("[data-b]").forEach(btn => btn.onclick = async () => {
+      const b = BOOKS[btn.dataset.b]; btn.disabled = true; w.textContent = "";
+      try {
+        const res = await fetch(b.file); if (!res.ok) throw 0;
+        const total = +res.headers.get("content-length") || b.mb * 1048576, rd = res.body.getReader(), parts = [];
+        for (let n = 0, x; !(x = await rd.read()).done;) { parts.push(x.value); n += x.value.length; btn.textContent = `받는 중 ${Math.min(99, Math.floor(n / total * 100))}%`; }
+        const buf = await new Blob(parts).arrayBuffer();
+        const pdf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(buf, 0, 12) }, bookKey, new Uint8Array(buf, 12));
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" })); a.download = b.name + ".pdf"; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000); btn.textContent = "다시 받기";
+      } catch { btn.textContent = "받기"; w.textContent = "파일을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요."; }
+      btn.disabled = false;
+    });
   }
   const bar = () => teacher
     ? `<div class="mebar"><span>선생님 보기: 모든 단원이 열려 있고 점수는 저장되지 않아요.</span><a class="btn text" href="teacher/">진도 현황</a><button class="btn text" id="out">학생 화면으로</button></div>`
@@ -100,6 +135,7 @@
       <p class="lead">${teacher ? "단원을 열어 문제를 풀어 보거나 문제지와 정답지를 인쇄하세요." : "1단원부터 차례대로 풀어요. 한 단원의 OX와 단답형을 모두 끝내면 다음 단원이 열려요."}</p>
       ${teacher ? "" : `<div class="prog"><span>${n} / ${UNITS.length}단원 끝냄</span><div class="bar"><i style="width:${n / UNITS.length * 100}%"></i></div></div>
         ${now ? `<a class="btn main" href="#${now.id}">${no(now)}단원 ${esc(now.title)} ${["ox", "sa"].some(m => get(now, m).best != null) ? "이어서 풀기" : "시작하기"}</a>` : `<p class="lead"><b>모든 단원을 끝냈어요. 수고했어요!</b></p>`}`}
+      ${bookLink}
       ${books.map(b => { const us = UNITS.filter(u => u.book === b);
         return `<section class="book"><h2>${esc(b)}</h2>${[...new Set(us.map(u => u.part))].map(p => `<h3 class="part">${esc(p)}</h3><div class="units">
           ${us.filter(u => u.part === p).map(card).join("")}</div>`).join("")}</section>`; }).join("")}
@@ -200,7 +236,7 @@
     const v = { KeyO: "1", KeyX: "0" }[e.code], b = v && view.querySelector(`.ox[data-v="${v}"]:enabled`);
     if (b) b.click();
   });
-  const route = () => { const u = UNITS.find(x => "#" + x.id === location.hash); if (!me && !teacher) return login(); u && isOpen(u) ? unit(u) : home(); };
+  const route = () => { if (location.hash === "#books") return books(); const u = UNITS.find(x => "#" + x.id === location.hash); if (!me && !teacher) return login(); u && isOpen(u) ? unit(u) : home(); };
   addEventListener("hashchange", route); route();
   /* 다른 기기에서 푼 기록 합치기, 못 보낸 점수 다시 보내기 */
   if (me) { const who = me; flush().then(() => quizCall({ act: "login", ...who })).then(r => { if (me !== who) return; merge(r.prog); if ($(".units")) home(); }).catch(() => { }); }
