@@ -54,10 +54,6 @@ main{min-height:80vh}
 .unit.now{border:2px solid var(--a)}
 .unit.lock{background:none;color:var(--mut);cursor:not-allowed}
 .sent{color:var(--mut);margin:12px 0 0}
-.booklink{display:block;margin-top:24px;padding:16px 18px;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;background:var(--paper);text-decoration:none;max-width:760px}
-.booklink:hover{border-color:var(--ink)}.booklink strong,.bookrow strong{display:block;font-size:18px}.booklink span{color:var(--mut)}
-.bookrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)}
-.bookrow .btn{min-width:130px}.bookrow:first-of-type{margin-top:20px}
 #paper{display:none}
 @media print{
   :root{color-scheme:light}

@@ -80,10 +80,6 @@ function doPost(e) {
     else if (d.act === 'teacher') {
       if (String(d.code || '').trim() !== TEACHER_CODE) throw new Error('암호가 맞지 않습니다.');
       out = { ok: true, rows: quizRows_() };
-    } else if (d.act === 'book') {
-      // 교과서 파일의 비밀번호(BOOK_CODE)와 열쇠(BOOK_KEY)는 이 프로젝트의 '교과서.gs'에만 있습니다.
-      if (String(d.code || '').trim() !== BOOK_CODE) throw new Error('비밀번호가 맞지 않아요.');
-      out = { ok: true, key: BOOK_KEY };
     } else throw new Error('알 수 없는 요청입니다.');
   } catch (err) {
     out = { ok: false, error: err.message, retry: /lock|timed? ?out|시간|Service|서비스/i.test(err.message) };
