@@ -18,14 +18,16 @@
   const card = (it, area) => {
     const k = AREAS[area || it.area]?.k || "";
     const isProj = (area || it.area) === "projects";
-    const tag = hasLink(it.link) ? "a" : "div";
-    const href = hasLink(it.link) ? ` href="${esc(it.link)}" target="_blank" rel="noopener"` : "";
+    const sec = it.secret;
+    const tag = sec ? "button" : hasLink(it.link) ? "a" : "div";
+    const href = sec ? ` type="button" data-salt="${esc(sec.salt)}" data-iv="${esc(sec.iv)}" data-ct="${esc(sec.data)}" data-title="${esc(it.title)}"`
+      : hasLink(it.link) ? ` href="${esc(it.link)}" target="_blank" rel="noopener"` : "";
     const badge = isProj ? `<span class="status">${esc(it.status)}</span>` : `<span class="badge">${esc(it.type || "자료")}</span>`;
     const prog = isProj && it.progress != null
       ? `<div class="bar" role="img" aria-label="진행률 ${esc(it.progress)}%"><i style="width:${Math.max(0, Math.min(100, Number(it.progress) || 0))}%"></i></div>` : "";
     const tags = (it.tags || []).map(t => `<span>#${esc(t)}</span>`).join("");
     return `<${tag} class="item ${k}${tag === "div" ? " nolink" : ""}"${href}>
-      <div class="meta">${badge}${it.group && !area ? `<span>${esc(it.group)}</span>` : ""}<time>${esc(it.date)}</time></div>
+      <div class="meta">${badge}${it.group && !area ? `<span>${esc(it.group)}</span>` : ""}${sec ? `<span class="lock">비밀번호</span>` : ""}<time>${esc(it.date)}</time></div>
       <h3>${esc(it.title)}</h3>
       ${it.desc ? `<p class="d">${esc(it.desc)}</p>` : ""}
       ${prog}
@@ -80,7 +82,7 @@
         <text x="470" y="${y + 34}" text-anchor="middle" font-size="15" font-weight="700" fill="${key === "projects" ? "#2a2000" : "#fff"}">${label}</text>
         <text x="470" y="${y + 60}" text-anchor="middle" font-size="20" font-weight="800" fill="${key === "projects" ? "#2a2000" : "#fff"}">${count(key)}</text></g></a>`;
     }).join("");
-    return `<svg viewBox="0 0 600 440" role="img" aria-label="색인 탭이 달린 수첩 옆에서 흰 가운을 입고 손을 흔드는 회색곰 Grizzly" font-family="Gothic A1, sans-serif">
+    return `<svg viewBox="0 0 600 440" role="img" aria-label="색인 탭이 달린 수첩 옆에서 F=ma, E=mc² 가 적힌 흰 가운을 입고 손을 흔드는 회색곰 Grizzly" font-family="Gothic A1, sans-serif">
       <g transform="translate(70 0)">
       <rect x="54" y="40" width="390" height="360" rx="22" fill="var(--ink)" opacity=".12" transform="translate(10 12)"/>
       ${tabSvg}
@@ -94,7 +96,7 @@
       <rect x="250" y="272" width="110" height="12" rx="6" fill="var(--c)"/>
       </g>
       <ellipse cx="132" cy="432" rx="130" ry="8" fill="var(--ink)" opacity=".12"/>
-      <g transform="translate(0 130) scale(1.2)">${bear(true)}</g>
+      <image href="grizzly.webp" x="4" y="118" width="340" height="319" preserveAspectRatio="xMidYMax meet"/>
     </svg>`;
   };
 
@@ -117,7 +119,8 @@
 
   const areaPage = key => {
     const a = AREAS[key];
-    const groups = a.data.map(g => `<div class="group">
+    const full = a.data.filter(g => (g.items || []).length);
+    const groups = !full.length ? `<p class="empty">자료를 준비하고 있습니다.</p>` : full.map(g => `<div class="group">
         ${g.group ? `<div class="group-h"><h2>${esc(g.group)}</h2>${g.slides ? `<a class="slide-link" href="${esc(g.slides)}" target="_blank" rel="noopener" title="수업 슬라이드 열기" aria-label="수업 슬라이드 열기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 16v4M8 20h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 7.5v5l4-2.5z" fill="currentColor"/></svg><span>슬라이드</span></a>` : ""}${g.note ? `<span class="muted">${esc(g.note)}</span>` : ""}</div>` : ""}
         <div class="list">${(g.items || []).map(it => card({ ...it, group: g.group }, key)).join("") || `<p class="empty">아직 자료가 없습니다.</p>`}</div>
       </div>`).join("");
@@ -145,7 +148,56 @@
     document.getElementById("lc").textContent = `${hits.length}개 자료`;
   };
 
+  /* 비밀번호 잠금: 링크는 비밀번호로 암호화되어 있어, 맞는 비밀번호로만 풀립니다 */
+  const b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const decrypt = async (pw, d) => {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(d.salt), iterations: 300000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(d.iv) }, key, b64(d.ct)));
+  };
+  const dlg = document.createElement("div");
+  dlg.className = "dlg"; dlg.hidden = true;
+  dlg.innerHTML = `<form class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+      <h3 id="dlgT"></h3><p class="muted">비밀번호를 입력하면 열 수 있습니다.</p>
+      <input id="dlgPw" type="password" inputmode="numeric" autocomplete="off" aria-label="비밀번호">
+      <p id="dlgMsg" class="dlg-msg" aria-live="polite"></p>
+      <div class="dlg-row"><button type="button" id="dlgX" class="btn ghost">닫기</button><button class="btn" id="dlgOk">확인</button></div>
+    </form>`;
+  document.body.appendChild(dlg);
+  let cur = null;
+  const close = () => { dlg.hidden = true; cur = null; };
+  document.getElementById("dlgX").addEventListener("click", close);
+  dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !dlg.hidden) close(); });
+  dlg.querySelector("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!cur) return;
+    const msg = document.getElementById("dlgMsg");
+    msg.textContent = "확인하는 중…";
+    try {
+      const url = await decrypt(document.getElementById("dlgPw").value.trim(), cur);
+      if (!/^https?:\/\//.test(url)) throw 0;
+      msg.textContent = "";
+      const a = document.createElement("a");
+      a.className = "btn"; a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "열기";
+      const row = dlg.querySelector(".dlg-row");
+      row.replaceChild(a, document.getElementById("dlgOk") || row.querySelector("a.btn"));
+    } catch { msg.textContent = "비밀번호가 맞지 않습니다."; }
+  });
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button.item[data-ct]");
+    if (!b) return;
+    cur = { salt: b.dataset.salt, iv: b.dataset.iv, ct: b.dataset.ct };
+    document.getElementById("dlgT").textContent = b.dataset.title;
+    document.getElementById("dlgMsg").textContent = "";
+    const row = dlg.querySelector(".dlg-row"), old = row.querySelector("a.btn");
+    if (old) { const ok = document.createElement("button"); ok.className = "btn"; ok.id = "dlgOk"; ok.textContent = "확인"; row.replaceChild(ok, old); }
+    const pw = document.getElementById("dlgPw"); pw.value = "";
+    dlg.hidden = false; pw.focus();
+  });
+
   const route = () => {
+    if (typeof close === "function") close();
     const v = (location.hash || "#home").slice(1);
     const name = ["lessons", "research", "projects", "library"].includes(v) ? v : "home";
     view.innerHTML = name === "home" ? home() : name === "library" ? library() : areaPage(name);
@@ -159,7 +211,7 @@
     window.scrollTo(0, 0);
   };
 
-  document.querySelector(".brand .dot").outerHTML = `<svg class="logo" viewBox="20 0 180 160" aria-hidden="true">${bear(false)}</svg>`;
+  document.querySelector(".brand .dot").outerHTML = `<img class="logo" src="grizzly-head.png" alt="" width="36" height="30">`;
   document.getElementById("brandName").textContent = S.title || "교무수첩";
   document.getElementById("footText").textContent = S.footer || "";
   document.title = S.title || document.title;
